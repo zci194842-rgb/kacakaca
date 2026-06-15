@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>📸 可爱自拍机 ~ Kawaii Photo Booth</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@400;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --pink: #FF9ECD;
+    --hot-pink: #FF6B9D;
+    --lavender: #C9B1FF;
+    --mint: #B1FFD1;
+    --baby-blue: #A1D4FF;
+    --cream: #FFF5F0;
+    --yellow: #FFE66D;
+    --coral: #FF8A80;
+  }
+
+  body {
+    font-family: 'Nunito', 'ZCOOL KuaiLe', sans-serif;
+    background: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(circle at 10% 20%, rgba(255,158,205,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 90% 80%, rgba(201,177,255,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(177,255,209,0.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .floating-deco {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+    animation: float 6s ease-in-out infinite;
+    font-size: 24px;
+    opacity: 0.4;
+  }
+  .floating-deco:nth-child(1) { top: 5%; left: 5%; animation-delay: 0s; }
+  .floating-deco:nth-child(2) { top: 15%; right: 8%; animation-delay: 1s; }
+  .floating-deco:nth-child(3) { bottom: 20%; left: 10%; animation-delay: 2s; }
+  .floating-deco:nth-child(4) { bottom: 10%; right: 5%; animation-delay: 3s; }
+  .floating-deco:nth-child(5) { top: 40%; left: 3%; animation-delay: 4s; }
+  .floating-deco:nth-child(6) { top: 60%; right: 3%; animation-delay: 5s; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(10deg); }
+  }
+
+  .app-container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 12px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .app-title {
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 26px;
+    color: var(--hot-pink);
+    text-align: center;
+    margin: 8px 0 4px;
+    text-shadow: 2px 2px 0 var(--lavender), 4px 4px 0 rgba(0,0,0,0.05);
+    letter-spacing: 2px;
+  }
+  .app-subtitle {
+    font-size: 12px;
+    color: #B0A0C0;
+    text-align: center;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 风格选择器 ===== */
+  .style-selector {
+    display: flex;
+    gap: 6px;
+    padding: 4px 0;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .style-selector::-webkit-scrollbar { display: none; }
+
+  .style-btn {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: 20px;
+    border: 2.5px solid transparent;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+    font-family: 'Nunito', sans-serif;
+    letter-spacing: 0.5px;
+  }
+  .style-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateY(100%);
+    transition: transform 0.3s;
+  }
+  .style-btn:hover::before, .style-btn:active::before { transform: translateY(0); }
+
+  .style-btn.millennium { background: linear-gradient(135deg, #FFB6D9, #FF85B3); color: #fff; border-color: #FF69B4; }
+  .style-btn.polka-dot { background: linear-gradient(135deg, #FFE66D, #FFD93D); color: #6B5900; border-color: #FFC107; }
+  .style-btn.gothic { background: linear-gradient(135deg, #4A4A6A, #2D2D44); color: #E0E0F0; border-color: #6A6A8A; }
+  .style-btn.ins { background: linear-gradient(135deg, #E8E8E8, #D0D0D0); color: #333; border-color: #AAA; }
+
+  .style-btn.active { transform: scale(1.08); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+  .style-btn.millennium.active { box-shadow: 0 4px 15px rgba(255,105,180,0.4); }
+  .style-btn.polka-dot.active { box-shadow: 0 4px 15px rgba(255,193,7,0.4); }
+  .style-btn.gothic.active { box-shadow: 0 4px 15px rgba(74,74,106,0.5); }
+  .style-btn.ins.active { box-shadow: 0 4px 15px rgba(150,150,150,0.4); }
+
+  /* ===== 贴纸上传面板 ===== */
+  .sticker-panel {
+    width: 100%;
+    margin: 6px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .sticker-panel-title {
+    font-size: 12px;
+    color: #B0A0C0;
+    margin-bottom: 8px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .sticker-panel-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .upload-btn {
+    padding: 8px 20px;
+    border-radius: 20px;
+    border: 2.5px dashed var(--hot-pink);
+    background: white;
+    color: var(--hot-pink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font-family: 'Nunito', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .upload-btn:hover { transform: scale(1.05); background: #FFF0F5; }
+  .upload-btn:active { transform: scale(0.95); }
+  .upload-btn.has-image {
+    border-style: solid;
+    background: linear-gradient(135deg, #FFF0F5, #FFE4F0);
+  }
+  .remove-sticker-btn {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 2px solid #EEE;
+    background: white;
+    color: #999;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: 'Nunito', sans-serif;
+    display: none;
+  }
+  .remove-sticker-btn.visible { display: flex; }
+  .remove-sticker-btn:hover { border-color: #FF6B6B; color: #FF6B6B; }
+
+  /* 贴纸缩略图预览 */
+  .sticker-preview-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    align-items: center;
+    width: 100%;
+    justify-content: center;
+  }
+  .sticker-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    border: 2.5px solid var(--hot-pink);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(255,107,157,0.2);
+    display: none;
+  }
+  .sticker-thumb.visible { display: block; }
+  .sticker-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .sticker-size-control {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .sticker-size-control.visible { display: flex; }
+  .sticker-size-control label {
+    font-size: 11px;
+    color: #999;
+    font-weight: 600;
+  }
+  .sticker-size-control input[type="range"] {
+    width: 120px;
+    accent-color: var(--hot-pink);
+  }
+
+  /* ===== 预览区域 ===== */
+  .preview-area {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3/4;
+    max-height: 50vh;
+    border-radius: 24px;
+    overflow: hidden;
+    margin: 8px 0;
+    box-shadow: 0 8px 32px rgba(255,107,157,0.15), 0 2px 8px rgba(0,0,0,0.08);
+    touch-action: none;
+  }
+
+  #video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scaleX(-1);
+  }
+
+  .preview-area.millennium-frame { border: 4px solid #FF69B4; box-shadow: 0 8px 32px rgba(255,105,180,0.25), inset 0 0 30px rgba(255,182,217,0.2); }
+  .preview-area.polka-dot-frame { border: 4px solid #FFD93D; box-shadow: 0 8px 32px rgba(255,217,61,0.25), inset 0 0 30px rgba(255,230,109,0.2); }
+  .preview-area.gothic-frame { border: 4px solid #4A4A6A; box-shadow: 0 8px 32px rgba(45,45,68,0.4), inset 0 0 30px rgba(74,74,106,0.2); }
+  .preview-area.ins-frame { border: 4px solid #999; box-shadow: 0 8px 32px rgba(0,0,0,0.15), inset 0 0 30px rgba(200,200,200,0.2); }
+
+  /* ===== 贴纸（预览中的可拖拽元素） ===== */
+  .sticker-on-preview {
+    position: absolute;
+    cursor: grab;
+    z-index: 8;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: filter 0.2s;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.25));
+    touch-action: none;
+  }
+  .sticker-on-preview:active { cursor: grabbing; }
+  .sticker-on-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .flash-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    border-radius: 24px;
+  }
+  .flash-overlay.active { animation: flash 0.4s ease-out; }
+  @keyframes flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+  .countdown-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.3);
+    z-index: 9;
+    border-radius: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .countdown-overlay.active { opacity: 1; }
+  .countdown-number {
+    font-family: 'ZCOOL KuaiLe', cursive;
+    font-size: 100px;
+    color: white;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    animation: countPulse 0.8s ease-out;
+  }
+  @keyframes countPulse {
+    0% { transform: scale(1.5); opacity: 0; }
+    50% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.9); opacity: 0.8; }
+  }
+
+  /* ===== 控制按钮 ===== */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin: 10px 0;
+    width: 100%;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  }
+  .ctrl-btn:hover { transform: scale(1.1); }
+  .ctrl-btn:active { transform: scale(0.95); }
+
+  .btn-switch { background: linear-gradient(135deg, var(--baby-blue), var(--lavender)); color: white; }
+
+  .btn-capture {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--hot-pink), var(--pink));
+    border: 5px solid white;
+    box-shadow: 0 4px 20px rgba(255,107,157,0.4), 0 0 0 3px var(--pink);
+    position: relative;
+  }
+  .btn-capture::after {
+    content: '';
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: white;
+    opacity: 0.3;
+    transition: opacity 0.2s;
+  }
+  .btn-capture:hover::after { opacity: 0.5; }
+  .btn-capture:active { transform: scale(0.9); }
+
+  .btn-timer {
+    background: linear-gradient(135deg, var(--mint), #7DFFB3);
+    color: white;
+    font-size: 14px;
+    font-weight: 900;
+    font-family: 'Nunito', sans-serif;
+  }
+  .btn-timer.active-timer { background: linear-gradient(135deg, #FF6B6B, #FF4757); box-shadow: 0 3px 10px rgba(255,71,87,0.3); }
+
+  /* ===== 录制按钮 ===== */
+  .btn-record {
+    background: linear-gradient(135deg, var(--coral), #FF6B6B);
+    color: white;
+    position: relative;
+  }
+  .btn-record.recording {
+    background: linear-gradient(135deg, #FF4757, #FF2D2D);
+    animation: recordPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes recordPulse {
+    0%, 100% { box-shadow: 0 3px 10px rgba(255,71,87,0.3); }
+    50% { box-shadow: 0 3px 20px rgba(255,45,45,0.6), 0 0 0 6px rgba(255,45,45,0.15); }
+  }
+
+  /* ===== 录制指示器 ===== */
+  .rec-indicator {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.55);
+    padding: 5px 12px;
+    border-radius: 20px;
+    z-index: 11;
+    backdrop-filter: blur(8px);
+  }
+  .rec-indicator.active { display: flex; }
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #FF4757;
+    animation: recBlink 1s ease-in-out infinite;
+  }
+  @keyframes recBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .rec-time {
+    font-size: 13px;
+    color: white;
+    font-weight: 700;
+    font-family: 'Nunito', monospace;
+    letter-spacing: 1px;
+    min-width: 48px;
+  }
+
+  /* ===== 视频结果区域 ===== */
+  .video-result-area {
+    width: 100%;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .video-result-area.active { display: flex; }
+
+  .video-result-wrap {
+    width: 100%;
+    max-width: 360px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    position: relative;
+    background: #000;
+  }
+  .video-result-wrap video {
+    width: 100%;
+    display: block;
+  }
+  .video-result-wrap video.mirrored {
+    transform: scaleX(-1);
+  }
+
+  /* ===== GIF生成进度 ===== */
+  .gif-progress-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(4px);
+  }
+  .gif-progress-overlay.active { display: flex; }
+  .gif-progress-box {
+    background: white;
+    border-radius: 20px;
+    padding: 28px 36px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .gif-progress-box .gif-emoji { font-size: 40px; margin-bottom: 12px; animation: float 2s ease-in-out infinite; }
+  .gif-progress-box .gif-text { font-size: 14px; color: #666; font-weight: 600; margin-bottom: 12px; }
+  .gif-progress-bar {
+    width: 180px;
+    height: 8px;
+    background: #EEE;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .gif-progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--hot-pink), var(--lavender));
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  .btn-gif {
+    background: linear-gradient(135deg, var(--yellow), #FFD93D);
+    color: #6B5900;
+    box-shadow: 0 3px 12px rgba(255,230,109,0.4);
+  }
+
+  /* ===== 结果区域 ===== */
+  .result-area {
+    width: 100%;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .result-area.active { display: flex; }
+
+  .result-canvas-wrap {
+    width: 100%;
+    max-width: 360px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    position: relative;
+  }
+  #resultCanvas { width: 100%; display: block; }
+
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .result-btn {
+    padding: 10px 24px;
+    border-radius: 25px;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font-family: 'Nunito', sans-serif;
+    letter-spacing: 0.5px;
+  }
+  .result-btn:hover { transform: scale(1.05); }
+  .result-btn:active { transform: scale(0.95); }
+
+  .btn-download { background: linear-gradient(135deg, var(--hot-pink), var(--pink)); color: white; box-shadow: 0 3px 12px rgba(255,107,157,0.3); }
+  .btn-retake { background: linear-gradient(135deg, var(--baby-blue), var(--lavender)); color: white; box-shadow: 0 3px 12px rgba(161,212,255,0.3); }
+  .btn-share { background: linear-gradient(135deg, var(--mint), #7DFFB3); color: white; box-shadow: 0 3px 12px rgba(177,255,209,0.3); }
+
+  /* ===== 提示信息 ===== */
+  .permission-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, var(--cream), #FFE8F0);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    border-radius: 24px;
+    padding: 24px;
+    text-align: center;
+  }
+  .permission-overlay.hidden { display: none; }
+  .permission-icon { font-size: 60px; margin-bottom: 12px; }
+  .permission-text { font-size: 14px; color: #888; line-height: 1.6; max-width: 280px; }
+  .permission-btn {
+    margin-top: 16px;
+    padding: 12px 32px;
+    border-radius: 25px;
+    border: none;
+    background: linear-gradient(135deg, var(--hot-pink), var(--pink));
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    box-shadow: 0 4px 15px rgba(255,107,157,0.3);
+    transition: all 0.3s;
+  }
+  .permission-btn:hover { transform: scale(1.05); }
+
+  #captureCanvas { display: none; }
+
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(0,0,0,0.75);
+    color: white;
+    padding: 10px 24px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 100;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-height: 700px) {
+    .app-title { font-size: 22px; margin: 4px 0 2px; }
+    .app-subtitle { margin-bottom: 6px; font-size: 11px; }
+    .preview-area { margin: 4px 0; max-height: 44vh; }
+    .controls { margin: 6px 0; gap: 16px; }
+    .sticker-panel { margin: 4px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="floating-deco">🌸</div>
+<div class="floating-deco">⭐</div>
+<div class="floating-deco">🎀</div>
+<div class="floating-deco">💖</div>
+<div class="floating-deco">✨</div>
+<div class="floating-deco">🦋</div>
+
+<div class="app-container">
+  <h1 class="app-title">📸 可爱自拍机</h1>
+  <p class="app-subtitle">~ Kawaii Photo Booth ~</p>
+
+  <!-- 风格选择 -->
+  <div class="style-selector">
+    <button class="style-btn millennium active" data-style="millennium" onclick="selectStyle('millennium')">🎀 千禧风</button>
+    <button class="style-btn polka-dot" data-style="polka-dot" onclick="selectStyle('polka-dot')">🔵 黄蓝波点</button>
+    <button class="style-btn gothic" data-style="gothic" onclick="selectStyle('gothic')">🦇 暗黑哥特</button>
+    <button class="style-btn ins" data-style="ins" onclick="selectStyle('ins')">⬜ 韩系ins</button>
+  </div>
+
+  <!-- 贴纸上传面板 -->
+  <div class="sticker-panel">
+    <div class="sticker-panel-title">🖼️ 上传贴纸一起合影</div>
+    <div class="sticker-panel-actions">
+      <button class="upload-btn" id="uploadBtn" onclick="document.getElementById('stickerInput').click()">
+        <span>📤</span>
+        <span>选择图片</span>
+      </button>
+      <button class="remove-sticker-btn" id="removeStickerBtn" onclick="removeSticker()">✕ 移除贴纸</button>
+    </div>
+    <input type="file" id="stickerInput" accept="image/*" style="display:none" onchange="handleStickerUpload(event)">
+    <div class="sticker-preview-row">
+      <div class="sticker-thumb" id="stickerThumb">
+        <img id="stickerThumbImg" src="" alt="">
+      </div>
+    </div>
+    <div class="sticker-size-control" id="sizeControl">
+      <label>大小</label>
+      <input type="range" id="sizeSlider" min="10" max="60" value="30" oninput="updateStickerSize(this.value)">
+    </div>
+  </div>
+
+  <!-- 预览区域 -->
+  <div class="preview-area millennium-frame" id="previewArea">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="flash-overlay" id="flashOverlay"></div>
+    <div class="countdown-overlay" id="countdownOverlay">
+      <span class="countdown-number" id="countdownNumber">3</span>
+    </div>
+    <!-- 录制指示器 -->
+    <div class="rec-indicator" id="recIndicator">
+      <div class="rec-dot"></div>
+      <span class="rec-time" id="recTime">00:00</span>
+    </div>
+    <div class="permission-overlay" id="permissionOverlay">
+      <div class="permission-icon">📷</div>
+      <p class="permission-text">点击下方按钮开启摄像头<br>开始你的可爱自拍之旅 ✨</p>
+      <button class="permission-btn" onclick="startCamera()">开启摄像头 🌸</button>
+    </div>
+  </div>
+
+  <!-- 控制按钮 -->
+  <div class="controls">
+    <button class="ctrl-btn btn-switch" onclick="switchCamera()" title="切换摄像头">🔄</button>
+    <button class="ctrl-btn btn-capture" onclick="capturePhoto()" title="拍照"></button>
+    <button class="ctrl-btn btn-timer" id="timerBtn" onclick="toggleTimer()" title="定时拍照">3s</button>
+    <button class="ctrl-btn btn-record" id="recordBtn" onclick="toggleRecording()" title="录像">🎬</button>
+  </div>
+
+  <!-- 照片结果区域 -->
+  <div class="result-area" id="resultArea">
+    <div class="result-canvas-wrap">
+      <canvas id="resultCanvas"></canvas>
+    </div>
+    <div class="result-actions">
+      <button class="result-btn btn-download" onclick="downloadPhoto()">💾 保存照片</button>
+      <button class="result-btn btn-retake" onclick="retake()">🔄 重新拍照</button>
+      <button class="result-btn btn-share" onclick="sharePhoto()">📤 分享</button>
+    </div>
+  </div>
+
+  <!-- 视频结果区域 -->
+  <div class="video-result-area" id="videoResultArea">
+    <div class="video-result-wrap">
+      <video id="videoResult" controls playsinline></video>
+    </div>
+    <div class="result-actions">
+      <button class="result-btn btn-download" onclick="downloadVideo()">💾 保存视频</button>
+      <button class="result-btn btn-gif" onclick="exportGif()">🎞️ 保存GIF</button>
+      <button class="result-btn btn-retake" onclick="discardVideo()">🔄 重新录制</button>
+      <button class="result-btn btn-share" onclick="shareVideo()">📤 分享</button>
+    </div>
+  </div>
+</div>
+
+<!-- GIF生成进度弹窗 -->
+<div class="gif-progress-overlay" id="gifProgressOverlay">
+  <div class="gif-progress-box">
+    <div class="gif-emoji">🎞️</div>
+    <div class="gif-text">正在生成GIF表情包...</div>
+    <div class="gif-progress-bar">
+      <div class="gif-progress-bar-fill" id="gifProgressFill"></div>
+    </div>
+  </div>
+</div>
+
+<canvas id="captureCanvas"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 全局状态 =====
+let currentStyle = 'millennium';
+let currentStream = null;
+let facingMode = 'user';
+let timerEnabled = false;
+let timerSeconds = 3;
+let isCapturing = false;
+let stickerEl = null;
+let stickerPos = { x: 0.75, y: 0.2 };
+let stickerScale = 0.30;
+let isDragging = false;
+let stickerImage = null; // Image对象，用于Canvas合成
+
+// 录制相关状态
+let mediaRecorder = null;
+let recordedChunks = [];
+let isRecording = false;
+let recTimerInterval = null;
+let recStartTime = 0;
+let recordedBlobUrl = null;
+
+const video = document.getElementById('video');
+const captureCanvas = document.getElementById('captureCanvas');
+const resultCanvas = document.getElementById('resultCanvas');
+const previewArea = document.getElementById('previewArea');
+const flashOverlay = document.getElementById('flashOverlay');
+const countdownOverlay = document.getElementById('countdownOverlay');
+const countdownNumber = document.getElementById('countdownNumber');
+const permissionOverlay = document.getElementById('permissionOverlay');
+const resultArea = document.getElementById('resultArea');
+const timerBtn = document.getElementById('timerBtn');
+
+// ===== 贴纸上传处理 =====
+function handleStickerUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+
+    // 创建Image对象用于Canvas合成
+    stickerImage = new Image();
+    stickerImage.onload = function() {
+      // 显示缩略图
+      const thumb = document.getElementById('stickerThumb');
+      const thumbImg = document.getElementById('stickerThumbImg');
+      thumbImg.src = dataUrl;
+      thumb.classList.add('visible');
+
+      // 显示移除按钮和大小控制
+      document.getElementById('removeStickerBtn').classList.add('visible');
+      document.getElementById('sizeControl').classList.add('visible');
+      document.getElementById('uploadBtn').classList.add('has-image');
+
+      // 在预览区域创建贴纸
+      createStickerOnPreview(dataUrl);
+      showToast('贴纸已添加，拖拽调整位置 👆');
+    };
+    stickerImage.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeSticker() {
+  // 移除预览中的贴纸
+  if (stickerEl) {
+    stickerEl.remove();
+    stickerEl = null;
+  }
+  stickerImage = null;
+
+  // 隐藏UI元素
+  document.getElementById('stickerThumb').classList.remove('visible');
+  document.getElementById('removeStickerBtn').classList.remove('visible');
+  document.getElementById('sizeControl').classList.remove('visible');
+  document.getElementById('uploadBtn').classList.remove('has-image');
+
+  // 重置文件输入
+  document.getElementById('stickerInput').value = '';
+
+  // 重置位置和大小
+  stickerPos = { x: 0.75, y: 0.2 };
+  stickerScale = 0.30;
+  document.getElementById('sizeSlider').value = 30;
+
+  showToast('贴纸已移除 🚫');
+}
+
+function updateStickerSize(val) {
+  stickerScale = val / 100;
+  if (stickerEl) {
+    const size = previewArea.offsetWidth * stickerScale;
+    stickerEl.style.width = size + 'px';
+    stickerEl.style.height = 'auto';
+  }
+}
+
+function createStickerOnPreview(src) {
+  // 移除旧贴纸
+  if (stickerEl) {
+    stickerEl.remove();
+    stickerEl = null;
+  }
+
+  stickerEl = document.createElement('div');
+  stickerEl.className = 'sticker-on-preview';
+
+  const img = document.createElement('img');
+  img.src = src;
+  stickerEl.appendChild(img);
+
+  const size = previewArea.offsetWidth * stickerScale;
+  stickerEl.style.width = size + 'px';
+  stickerEl.style.height = 'auto';
+  stickerEl.style.left = (stickerPos.x * 100) + '%';
+  stickerEl.style.top = (stickerPos.y * 100) + '%';
+  stickerEl.style.transform = 'translate(-50%, -50%)';
+
+  previewArea.appendChild(stickerEl);
+  initStickerDrag(stickerEl);
+}
+
+// ===== 贴纸拖拽 =====
+function initStickerDrag(el) {
+  let startX, startY, startLeft, startTop;
+
+  function onStart(e) {
+    isDragging = true;
+    const touch = e.touches ? e.touches[0] : e;
+    const rect = previewArea.getBoundingClientRect();
+    startX = touch.clientX;
+    startY = touch.clientY;
+    startLeft = stickerPos.x * rect.width;
+    startTop = stickerPos.y * rect.height;
+    el.style.transition = 'none';
+    e.preventDefault();
+  }
+
+  function onMove(e) {
+    if (!isDragging) return;
+    const touch = e.touches ? e.touches[0] : e;
+    const rect = previewArea.getBoundingClientRect();
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    let newLeft = startLeft + dx;
+    let newTop = startTop + dy;
+    newLeft = Math.max(0, Math.min(rect.width, newLeft));
+    newTop = Math.max(0, Math.min(rect.height, newTop));
+    stickerPos.x = newLeft / rect.width;
+    stickerPos.y = newTop / rect.height;
+    el.style.left = (stickerPos.x * 100) + '%';
+    el.style.top = (stickerPos.y * 100) + '%';
+    e.preventDefault();
+  }
+
+  function onEnd() {
+    isDragging = false;
+    el.style.transition = 'filter 0.2s';
+  }
+
+  el.addEventListener('mousedown', onStart);
+  el.addEventListener('touchstart', onStart, { passive: false });
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('mouseup', onEnd);
+  document.addEventListener('touchend', onEnd);
+}
+
+// ===== 摄像头控制 =====
+async function startCamera() {
+  try {
+    const constraints = {
+      video: { facingMode: facingMode, width: { ideal: 1080 }, height: { ideal: 1440 } },
+      audio: false
+    };
+    if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+    currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = currentStream;
+    permissionOverlay.classList.add('hidden');
+    showToast('摄像头已开启 ✨');
+  } catch (err) {
+    console.error(err);
+    showToast('无法访问摄像头 😢 请检查权限设置');
+  }
+}
+
+async function switchCamera() {
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+  if (currentStream) {
+    await startCamera();
+    showToast(facingMode === 'user' ? '前置摄像头 🤳' : '后置摄像头 📷');
+  }
+}
+
+// ===== 风格选择 =====
+function selectStyle(style) {
+  currentStyle = style;
+  document.querySelectorAll('.style-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelector(`.style-btn.${style}`).classList.add('active');
+  previewArea.className = 'preview-area ' + style + '-frame';
+  showToast(getStyleEmoji(style) + ' ' + getStyleName(style));
+}
+
+function getStyleName(s) {
+  return { 'millennium': '千禧风', 'polka-dot': '黄蓝波点', 'gothic': '暗黑哥特', 'ins': '韩系ins' }[s];
+}
+function getStyleEmoji(s) {
+  return { 'millennium': '🎀', 'polka-dot': '🔵', 'gothic': '🦇', 'ins': '⬜' }[s];
+}
+
+// ===== 定时器 =====
+function toggleTimer() {
+  timerEnabled = !timerEnabled;
+  timerBtn.classList.toggle('active-timer', timerEnabled);
+  timerBtn.textContent = timerEnabled ? '3s' : '3s';
+  showToast(timerEnabled ? '⏱️ 定时3秒已开启' : '⏱️ 定时已关闭');
+}
+
+// ===== 拍照 =====
+async function capturePhoto() {
+  if (isCapturing) return;
+  if (!currentStream) { showToast('请先开启摄像头 📷'); return; }
+
+  isCapturing = true;
+
+  if (timerEnabled) {
+    for (let i = timerSeconds; i > 0; i--) {
+      countdownOverlay.classList.add('active');
+      countdownNumber.textContent = i;
+      countdownNumber.style.animation = 'none';
+      void countdownNumber.offsetHeight;
+      countdownNumber.style.animation = 'countPulse 0.8s ease-out';
+      await sleep(1000);
+    }
+    countdownOverlay.classList.remove('active');
+  }
+
+  flashOverlay.classList.add('active');
+  setTimeout(() => flashOverlay.classList.remove('active'), 400);
+
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  captureCanvas.width = vw;
+  captureCanvas.height = vh;
+  const ctx = captureCanvas.getContext('2d');
+
+  if (facingMode === 'user') { ctx.translate(vw, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(video, 0, 0, vw, vh);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  const targetRatio = 3 / 4;
+  let sx, sy, sw, sh;
+  if (vw / vh > targetRatio) {
+    sh = vh; sw = vh * targetRatio; sx = (vw - sw) / 2; sy = 0;
+  } else {
+    sw = vw; sh = vw / targetRatio; sx = 0; sy = (vh - sh) / 2;
+  }
+
+  const photoData = ctx.getImageData(sx, sy, sw, sh);
+
+  // 贴纸信息
+  const stickerInfo = stickerImage ? {
+    image: stickerImage,
+    x: stickerPos.x,
+    y: stickerPos.y,
+    scale: stickerScale
+  } : null;
+
+  renderPhotoFrame(photoData, sw, sh, stickerInfo);
+  isCapturing = false;
+}
+
+// ===== 相纸渲染 =====
+function renderPhotoFrame(photoData, pw, ph, stickerInfo) {
+  const canvas = resultCanvas;
+  const padding = Math.round(pw * 0.08);
+  const topExtra = Math.round(pw * 0.12);
+  const bottomExtra = Math.round(pw * 0.10);
+  const sidePad = padding;
+
+  canvas.width = pw + sidePad * 2;
+  canvas.height = ph + topExtra + bottomExtra + padding;
+  const ctx = canvas.getContext('2d');
+
+  drawPaperBackground(ctx, canvas.width, canvas.height, currentStyle);
+
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = pw;
+  tempCanvas.height = ph;
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.putImageData(photoData, 0, 0);
+
+  applyPhotoFilter(tempCtx, pw, ph, currentStyle);
+
+  const photoX = sidePad;
+  const photoY = topExtra;
+  const radius = Math.round(pw * 0.03);
+
+  ctx.save();
+  roundRect(ctx, photoX, photoY, pw, ph, radius);
+  ctx.clip();
+  ctx.drawImage(tempCanvas, photoX, photoY, pw, ph);
+
+  // 绘制贴纸
+  if (stickerInfo && stickerInfo.image) {
+    const img = stickerInfo.image;
+    const stickerW = pw * stickerInfo.scale;
+    const stickerH = stickerW * (img.height / img.width);
+    const drawX = photoX + stickerInfo.x * pw - stickerW / 2;
+    const drawY = photoY + stickerInfo.y * ph - stickerH / 2;
+    ctx.drawImage(img, drawX, drawY, stickerW, stickerH);
+  }
+
+  ctx.restore();
+
+  drawPhotoBorder(ctx, photoX, photoY, pw, ph, radius, currentStyle);
+  drawTopDecoration(ctx, canvas.width, topExtra, currentStyle);
+  drawBottomDecoration(ctx, canvas.width, canvas.height, bottomExtra + padding, currentStyle);
+
+  resultArea.classList.add('active');
+}
+
+// ===== 相纸背景 =====
+function drawPaperBackground(ctx, w, h, style) {
+  switch (style) {
+    case 'millennium':
+      const mg = ctx.createLinearGradient(0, 0, w, h);
+      mg.addColorStop(0, '#FFD6EC'); mg.addColorStop(0.5, '#FFB8D9'); mg.addColorStop(1, '#FFD6EC');
+      ctx.fillStyle = mg; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 0.03;
+      for (let i = 0; i < 200; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? '#FF69B4' : '#FF1493';
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+      break;
+    case 'polka-dot':
+      ctx.fillStyle = '#FFF8E7'; ctx.fillRect(0, 0, w, h);
+      const dotR = Math.round(w * 0.018); const spacing = dotR * 4;
+      for (let y = spacing / 2; y < h; y += spacing) {
+        for (let x = spacing / 2; x < w; x += spacing) {
+          const isYellow = (Math.floor(x / spacing) + Math.floor(y / spacing)) % 2 === 0;
+          ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = isYellow ? '#FFD93D' : '#6EC1FF';
+          ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1;
+        }
+      }
+      break;
+    case 'gothic':
+      const gg = ctx.createLinearGradient(0, 0, 0, h);
+      gg.addColorStop(0, '#2D2D44'); gg.addColorStop(0.5, '#1A1A2E'); gg.addColorStop(1, '#2D2D44');
+      ctx.fillStyle = gg; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 0.05;
+      for (let i = 0; i < 100; i++) {
+        ctx.strokeStyle = '#8B8BAE'; ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.moveTo(Math.random() * w, Math.random() * h);
+        ctx.lineTo(Math.random() * w, Math.random() * h); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      break;
+    case 'ins':
+      ctx.fillStyle = '#F5F5F5'; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 0.015;
+      for (let i = 0; i < 300; i++) {
+        ctx.fillStyle = '#999'; ctx.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+      }
+      ctx.globalAlpha = 1;
+      break;
+  }
+}
+
+// ===== 照片滤镜 =====
+function applyPhotoFilter(ctx, w, h, style) {
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data;
+
+  switch (style) {
+    case 'millennium':
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.min(255, data[i] * 1.05 + 15);
+        data[i + 1] = Math.min(255, data[i + 1] * 0.98 + 8);
+        data[i + 2] = Math.min(255, data[i + 2] * 0.95 + 20);
+        data[i] = data[i] * 0.95 + 255 * 0.05;
+        data[i + 1] = data[i + 1] * 0.95 + 255 * 0.05;
+        data[i + 2] = data[i + 2] * 0.95 + 255 * 0.05;
+      }
+      break;
+    case 'polka-dot':
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.min(255, data[i] * 1.08 + 10);
+        data[i + 1] = Math.min(255, data[i + 1] * 1.05 + 8);
+        data[i + 2] = Math.min(255, data[i + 2] * 0.95 + 5);
+      }
+      break;
+    case 'gothic':
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        data[i] = Math.max(0, gray * 0.85 + 10);
+        data[i + 1] = Math.max(0, gray * 0.80 + 5);
+        data[i + 2] = Math.min(255, gray * 0.95 + 25);
+        data[i] = data[i] * 1.2 - 255 * 0.1;
+        data[i + 1] = data[i + 1] * 1.2 - 255 * 0.1;
+        data[i + 2] = data[i + 2] * 1.2 - 255 * 0.1;
+        data[i] = Math.max(0, Math.min(255, data[i]));
+        data[i + 1] = Math.max(0, Math.min(255, data[i + 1]));
+        data[i + 2] = Math.max(0, Math.min(255, data[i + 2]));
+      }
+      break;
+    case 'ins':
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = data[i] * 0.88 + 255 * 0.12;
+        data[i + 1] = data[i + 1] * 0.88 + 255 * 0.12;
+        data[i + 2] = data[i + 2] * 0.88 + 255 * 0.12;
+        data[i] = Math.max(0, data[i] - 3);
+        data[i + 1] = Math.max(0, data[i + 1] - 1);
+        data[i + 2] = Math.min(255, data[i + 2] + 5);
+        const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        data[i] = data[i] * 0.85 + gray * 0.15;
+        data[i + 1] = data[i + 1] * 0.85 + gray * 0.15;
+        data[i + 2] = data[i + 2] * 0.85 + gray * 0.15;
+      }
+      break;
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+
+  if (style === 'ins') {
+    ctx.globalAlpha = 0.15;
+    ctx.filter = 'blur(3px)';
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+    const vignette = ctx.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.3, w/2, h/2, Math.max(w,h) * 0.7);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.25)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+// ===== 照片边框 =====
+function drawPhotoBorder(ctx, x, y, w, h, r, style) {
+  ctx.save();
+  switch (style) {
+    case 'millennium':
+      ctx.strokeStyle = '#FF69B4'; ctx.lineWidth = 4;
+      ctx.shadowColor = 'rgba(255,105,180,0.3)'; ctx.shadowBlur = 10;
+      roundRect(ctx, x, y, w, h, r); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,105,180,0.3)'; ctx.lineWidth = 1;
+      roundRect(ctx, x + 6, y + 6, w - 12, h - 12, r - 2); ctx.stroke();
+      break;
+    case 'polka-dot':
+      ctx.strokeStyle = '#FFD93D'; ctx.lineWidth = 4;
+      ctx.shadowColor = 'rgba(255,217,61,0.3)'; ctx.shadowBlur = 10;
+      roundRect(ctx, x, y, w, h, r); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#6EC1FF'; ctx.lineWidth = 2;
+      roundRect(ctx, x + 5, y + 5, w - 10, h - 10, r - 2); ctx.stroke();
+      break;
+    case 'gothic':
+      ctx.strokeStyle = '#6A6A8A'; ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(106,106,138,0.4)'; ctx.shadowBlur = 15;
+      roundRect(ctx, x, y, w, h, r); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#4A4A6A'; ctx.lineWidth = 1;
+      const cl = 20;
+      ctx.beginPath(); ctx.moveTo(x, y + cl); ctx.lineTo(x, y); ctx.lineTo(x + cl, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + w - cl, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cl); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y + h - cl); ctx.lineTo(x, y + h); ctx.lineTo(x + cl, y + h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + w - cl, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - cl); ctx.stroke();
+      break;
+    case 'ins':
+      ctx.strokeStyle = '#BBB'; ctx.lineWidth = 2;
+      roundRect(ctx, x, y, w, h, r); ctx.stroke();
+      ctx.strokeStyle = '#E0E0E0'; ctx.lineWidth = 1;
+      roundRect(ctx, x + 4, y + 4, w - 8, h - 8, r - 1); ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+
+// ===== 顶部装饰 =====
+function drawTopDecoration(ctx, w, topH, style) {
+  ctx.save();
+  const fontSize = Math.round(w * 0.05);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  switch (style) {
+    case 'millennium':
+      ctx.font = `bold ${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#FF1493';
+      ctx.shadowColor = 'rgba(255,20,147,0.3)'; ctx.shadowBlur = 8;
+      ctx.fillText('✧ Y2K Vibes ✧', w / 2, topH * 0.45);
+      ctx.shadowBlur = 0; ctx.font = `${fontSize * 0.5}px sans-serif`;
+      ctx.fillText('★  ☆  ★  ☆  ★', w / 2, topH * 0.78);
+      break;
+    case 'polka-dot':
+      ctx.font = `bold ${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#FFB800';
+      ctx.fillText('● ○ Polka Dot ○ ●', w / 2, topH * 0.45);
+      ctx.font = `${fontSize * 0.45}px 'Nunito', sans-serif`; ctx.fillStyle = '#6EC1FF';
+      ctx.fillText('~ happy moments ~', w / 2, topH * 0.78);
+      break;
+    case 'gothic':
+      ctx.font = `bold ${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#8B8BAE';
+      ctx.shadowColor = 'rgba(139,139,174,0.4)'; ctx.shadowBlur = 10;
+      ctx.fillText('☽ Dark Aesthetic ☾', w / 2, topH * 0.45);
+      ctx.shadowBlur = 0; ctx.font = `${fontSize * 0.4}px 'Nunito', sans-serif`; ctx.fillStyle = '#6A6A8A';
+      ctx.fillText('— into the darkness —', w / 2, topH * 0.78);
+      break;
+    case 'ins':
+      ctx.font = `300 ${fontSize * 0.8}px 'Nunito', sans-serif`; ctx.fillStyle = '#999';
+      ctx.fillText('soft & dreamy', w / 2, topH * 0.45);
+      ctx.font = `${fontSize * 0.4}px 'Nunito', sans-serif`; ctx.fillStyle = '#BBB';
+      ctx.fillText('black mist filter', w / 2, topH * 0.78);
+      break;
+  }
+  ctx.restore();
+}
+
+// ===== 底部装饰 =====
+function drawBottomDecoration(ctx, w, h, bottomH, style) {
+  ctx.save();
+  const fontSize = Math.round(w * 0.032);
+  ctx.textAlign = 'center';
+  const date = new Date();
+  const dateStr = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+  const timeStr = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  switch (style) {
+    case 'millennium':
+      ctx.font = `${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#FF69B4';
+      ctx.fillText(`${dateStr}  ${timeStr}`, w / 2, h - bottomH * 0.55);
+      ctx.font = `${fontSize * 0.7}px 'Nunito', sans-serif`; ctx.fillStyle = '#FF85B3';
+      ctx.fillText('♡ Kawaii Photo Booth ♡', w / 2, h - bottomH * 0.22);
+      break;
+    case 'polka-dot':
+      ctx.font = `${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#E6A800';
+      ctx.fillText(`${dateStr}  ${timeStr}`, w / 2, h - bottomH * 0.55);
+      ctx.font = `${fontSize * 0.7}px 'Nunito', sans-serif`; ctx.fillStyle = '#5AAFE6';
+      ctx.fillText('● Photo Booth ●', w / 2, h - bottomH * 0.22);
+      break;
+    case 'gothic':
+      ctx.font = `${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#6A6A8A';
+      ctx.fillText(`${dateStr}  ${timeStr}`, w / 2, h - bottomH * 0.55);
+      ctx.font = `${fontSize * 0.7}px 'Nunito', sans-serif`; ctx.fillStyle = '#5A5A7A';
+      ctx.fillText('☾ gothic booth ☽', w / 2, h - bottomH * 0.22);
+      break;
+    case 'ins':
+      ctx.font = `300 ${fontSize}px 'Nunito', sans-serif`; ctx.fillStyle = '#AAA';
+      ctx.fillText(`${dateStr}`, w / 2, h - bottomH * 0.55);
+      ctx.font = `300 ${fontSize * 0.7}px 'Nunito', sans-serif`; ctx.fillStyle = '#CCC';
+      ctx.fillText(`${timeStr}`, w / 2, h - bottomH * 0.22);
+      break;
+  }
+  ctx.restore();
+}
+
+// ===== 工具函数 =====
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg; toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ===== 下载 =====
+function downloadPhoto() {
+  const link = document.createElement('a');
+  const styleName = getStyleName(currentStyle);
+  const date = new Date();
+  const ts = `${date.getFullYear()}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}_${String(date.getHours()).padStart(2,'0')}${String(date.getMinutes()).padStart(2,'0')}${String(date.getSeconds()).padStart(2,'0')}`;
+  link.download = `自拍机_${styleName}_${ts}.png`;
+  link.href = resultCanvas.toDataURL('image/png');
+  link.click();
+  showToast('照片已保存 💾');
+}
+
+function retake() { resultArea.classList.remove('active'); }
+
+async function sharePhoto() {
+  try {
+    const blob = await new Promise(resolve => resultCanvas.toBlob(resolve, 'image/png'));
+    const file = new File([blob], '自拍机_photo.png', { type: 'image/png' });
+    if (navigator.share && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: '可爱自拍机', text: '来自可爱自拍机的照片 ✨', files: [file] });
+      showToast('分享成功 🎉');
+    } else { downloadPhoto(); showToast('已保存到本地 📱'); }
+  } catch (err) { if (err.name !== 'AbortError') downloadPhoto(); }
+}
+
+// ===== 录像功能 =====
+function toggleRecording() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  if (!currentStream) { showToast('请先开启摄像头 📷'); return; }
+
+  recordedChunks = [];
+
+  // 选择支持的MIME类型
+  const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9'
+    : MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+      ? 'video/webm;codecs=vp8'
+      : MediaRecorder.isTypeSupported('video/mp4')
+        ? 'video/mp4'
+        : 'video/webm';
+
+  try {
+    mediaRecorder = new MediaRecorder(currentStream, { mimeType });
+  } catch (e) {
+    // 回退到不指定mimeType
+    try {
+      mediaRecorder = new MediaRecorder(currentStream);
+    } catch (e2) {
+      showToast('您的浏览器不支持录像功能 😢');
+      return;
+    }
+  }
+
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = () => {
+    clearInterval(recTimerInterval);
+    isRecording = false;
+
+    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+    if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
+    recordedBlobUrl = URL.createObjectURL(blob);
+
+    // 显示视频结果
+    const videoResult = document.getElementById('videoResult');
+    videoResult.src = recordedBlobUrl;
+    // 前置摄像头录制的视频默认镜像
+    if (facingMode === 'user') {
+      videoResult.classList.add('mirrored');
+    } else {
+      videoResult.classList.remove('mirrored');
+    }
+    document.getElementById('videoResultArea').classList.add('active');
+
+    // 隐藏录制指示器
+    document.getElementById('recIndicator').classList.remove('active');
+    document.getElementById('recordBtn').classList.remove('recording');
+    document.getElementById('recordBtn').textContent = '🎬';
+
+    showToast('录制完成 🎬');
+  };
+
+  mediaRecorder.start(100); // 每100ms收集一次数据
+  isRecording = true;
+
+  // UI更新
+  document.getElementById('recordBtn').classList.add('recording');
+  document.getElementById('recordBtn').textContent = '⏹';
+  document.getElementById('recIndicator').classList.add('active');
+
+  // 计时器
+  recStartTime = Date.now();
+  recTimerInterval = setInterval(updateRecTime, 200);
+  updateRecTime();
+
+  showToast('开始录制 🎬');
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+}
+
+function updateRecTime() {
+  const elapsed = Math.floor((Date.now() - recStartTime) / 1000);
+  const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const secs = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('recTime').textContent = `${mins}:${secs}`;
+}
+
+function downloadVideo() {
+  if (!recordedBlobUrl) return;
+  const link = document.createElement('a');
+  const date = new Date();
+  const ts = `${date.getFullYear()}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}_${String(date.getHours()).padStart(2,'0')}${String(date.getMinutes()).padStart(2,'0')}${String(date.getSeconds()).padStart(2,'0')}`;
+  const ext = (mediaRecorder && mediaRecorder.mimeType && mediaRecorder.mimeType.includes('mp4')) ? 'mp4' : 'webm';
+  link.download = `自拍机_视频_${ts}.${ext}`;
+  link.href = recordedBlobUrl;
+  link.click();
+  showToast('视频已保存 💾');
+}
+
+function discardVideo() {
+  document.getElementById('videoResultArea').classList.remove('active');
+  const videoResult = document.getElementById('videoResult');
+  videoResult.pause();
+  videoResult.src = '';
+  if (recordedBlobUrl) { URL.revokeObjectURL(recordedBlobUrl); recordedBlobUrl = null; }
+  showToast('已丢弃，可重新录制 🔄');
+}
+
+async function shareVideo() {
+  if (!recordedBlobUrl) return;
+  try {
+    const resp = await fetch(recordedBlobUrl);
+    const blob = await resp.blob();
+    const ext = (mediaRecorder && mediaRecorder.mimeType && mediaRecorder.mimeType.includes('mp4')) ? 'mp4' : 'webm';
+    const file = new File([blob], `自拍机_视频.${ext}`, { type: blob.type });
+    if (navigator.share && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: '可爱自拍机', text: '来自可爱自拍机的视频 🎬', files: [file] });
+      showToast('分享成功 🎉');
+    } else { downloadVideo(); showToast('已保存到本地 📱'); }
+  } catch (err) { if (err.name !== 'AbortError') downloadVideo(); }
+}
+
+// ===== GIF导出功能 =====
+async function exportGif() {
+  if (!recordedBlobUrl) return;
+
+  const videoResult = document.getElementById('videoResult');
+  const wasMirrored = videoResult.classList.contains('mirrored');
+
+  // 显示进度弹窗
+  const overlay = document.getElementById('gifProgressOverlay');
+  const progressFill = document.getElementById('gifProgressFill');
+  overlay.classList.add('active');
+  progressFill.style.width = '0%';
+
+  try {
+    // 创建离屏video用于截帧
+    const offVideo = document.createElement('video');
+    offVideo.muted = true;
+    offVideo.playsInline = true;
+    offVideo.src = recordedBlobUrl;
+
+    await new Promise((resolve, reject) => {
+      offVideo.onloadedmetadata = resolve;
+      offVideo.onerror = reject;
+    });
+
+    const duration = Math.min(offVideo.duration, 5); // 最多5秒
+    const fps = 10;
+    const totalFrames = Math.floor(duration * fps);
+    const width = Math.min(offVideo.videoWidth, 480);
+    const height = Math.round(width * (offVideo.videoHeight / offVideo.videoWidth));
+
+    // 创建离屏canvas
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = width;
+    offCanvas.height = height;
+    const offCtx = offCanvas.getContext('2d');
+
+    // 截取所有帧
+    const frames = [];
+    const frameDelay = 1000 / fps;
+
+    offVideo.currentTime = 0;
+    await new Promise(r => { offVideo.onseeked = r; });
+
+    for (let i = 0; i < totalFrames; i++) {
+      offVideo.currentTime = (i / fps);
+      await new Promise(r => { offVideo.onseeked = r; });
+
+      offCtx.save();
+      if (wasMirrored) {
+        offCtx.translate(width, 0);
+        offCtx.scale(-1, 1);
+      }
+      offCtx.drawImage(offVideo, 0, 0, width, height);
+      offCtx.restore();
+
+      frames.push(offCtx.toDataURL('image/png'));
+      progressFill.style.width = Math.round(((i + 1) / totalFrames) * 60) + '%';
+    }
+
+    progressFill.style.width = '70%';
+
+    // 使用gif.js编码GIF
+    const gifBlob = await encodeGIF(frames, width, height, frameDelay, (progress) => {
+      progressFill.style.width = (70 + Math.round(progress * 30)) + '%';
+    });
+
+    // 下载
+    const link = document.createElement('a');
+    const date = new Date();
+    const ts = `${date.getFullYear()}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}_${String(date.getHours()).padStart(2,'0')}${String(date.getMinutes()).padStart(2,'0')}`;
+    link.download = `自拍机_GIF_${ts}.gif`;
+    link.href = URL.createObjectURL(gifBlob);
+    link.click();
+    URL.revokeObjectURL(link.href);
+
+    showToast('GIF表情包已保存 🎞️');
+  } catch (err) {
+    console.error('GIF export error:', err);
+    showToast('GIF生成失败，请重试 😢');
+  } finally {
+    overlay.classList.remove('active');
+  }
+}
+
+// 纯JS GIF编码器（LZW压缩）
+function encodeGIF(frames, width, height, delay, onProgress) {
+  return new Promise((resolve, reject) => {
+    try {
+      const gif = new SimpleGIFEncoder(width, height, delay);
+      const totalFrames = frames.length;
+
+      let frameIndex = 0;
+      function processNextFrame() {
+        if (frameIndex >= totalFrames) {
+          const blob = gif.finish();
+          if (onProgress) onProgress(1);
+          resolve(blob);
+          return;
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          // 绘制到临时canvas获取像素数据
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = width;
+          tmpCanvas.height = height;
+          const tmpCtx = tmpCanvas.getContext('2d');
+          tmpCtx.drawImage(img, 0, 0, width, height);
+          const imageData = tmpCtx.getImageData(0, 0, width, height);
+
+          gif.addFrame(imageData);
+          frameIndex++;
+          if (onProgress) onProgress(frameIndex / totalFrames);
+
+          // 异步处理避免阻塞UI
+          setTimeout(processNextFrame, 0);
+        };
+        img.onerror = () => {
+          frameIndex++;
+          setTimeout(processNextFrame, 0);
+        };
+        img.src = frames[frameIndex];
+      }
+
+      processNextFrame();
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+// ===== 简易GIF编码器 =====
+class SimpleGIFEncoder {
+  constructor(width, height, delay) {
+    this.width = width;
+    this.height = height;
+    this.delay = Math.round(delay / 10); // GIF延迟单位为10ms
+    this.frames = [];
+    this.transparent = null;
+  }
+
+  addFrame(imageData) {
+    const pixels = [];
+    const data = imageData.data;
+    // 量化到256色（简单取低6位）
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i] & 0xFC;
+      const g = data[i + 1] & 0xFC;
+      const b = data[i + 2] & 0xFC;
+      pixels.push((r >> 2) << 6 | (g >> 2) << 3 | (b >> 2));
+    }
+    this.frames.push(pixels);
+  }
+
+  finish() {
+    const buf = [];
+    // Header
+    buf.push(...this.bytes('GIF89a'));
+
+    // Logical Screen Descriptor
+    buf.push(...this.u16(this.width));
+    buf.push(...this.u16(this.height));
+    buf.push(0xF7); // GCT flag, 8 bits color, 256 entries
+    buf.push(0);     // Background color index
+    buf.push(0);     // Pixel aspect ratio
+
+    // Global Color Table (256 RGB entries)
+    for (let i = 0; i < 256; i++) {
+      const r = (i >> 6) * 85;
+      const g = ((i >> 3) & 7) * 36;
+      const b = (i & 7) * 36;
+      buf.push(r, g, b);
+    }
+
+    // Netscape extension (loop forever)
+    buf.push(0x21, 0xFF, 0x0B);
+    buf.push(...this.bytes('NETSCAPE2.0'));
+    buf.push(3, 1);
+    buf.push(...this.u16(0)); // Loop count 0 = infinite
+    buf.push(0);
+
+    // Frames
+    for (const pixels of this.frames) {
+      // Graphic Control Extension
+      buf.push(0x21, 0xF9, 4);
+      buf.push(0x00); // Disposal method
+      buf.push(...this.u16(this.delay));
+      buf.push(0x00); // Transparent color index
+      buf.push(0);
+
+      // Image Descriptor
+      buf.push(0x2C);
+      buf.push(...this.u16(0)); // Left
+      buf.push(...this.u16(0)); // Top
+      buf.push(...this.u16(this.width));
+      buf.push(...this.u16(this.height));
+      buf.push(0x00); // No local color table
+
+      // LZW Minimum Code Size
+      const minCodeSize = 8;
+      buf.push(minCodeSize);
+
+      // LZW Compress
+      const compressed = this.lzwCompress(pixels, minCodeSize);
+
+      // Write sub-blocks
+      let offset = 0;
+      while (offset < compressed.length) {
+        const blockSize = Math.min(255, compressed.length - offset);
+        buf.push(blockSize);
+        for (let i = 0; i < blockSize; i++) {
+          buf.push(compressed[offset + i]);
+        }
+        offset += blockSize;
+      }
+      buf.push(0); // Block terminator
+    }
+
+    // Trailer
+    buf.push(0x3B);
+
+    return new Blob([new Uint8Array(buf)], { type: 'image/gif' });
+  }
+
+  lzwCompress(pixels, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const eofCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eofCode + 1;
+    const maxCode = 4096;
+
+    // Initialize dictionary
+    const dict = new Map();
+    for (let i = 0; i < clearCode; i++) {
+      dict.set(String(i), i);
+    }
+
+    const output = [];
+    let buffer = 0;
+    let bufferLen = 0;
+
+    function writeBits(code, size) {
+      buffer |= (code << bufferLen);
+      bufferLen += size;
+      while (bufferLen >= 8) {
+        output.push(buffer & 0xFF);
+        buffer >>= 8;
+        bufferLen -= 8;
+      }
+    }
+
+    // Write clear code
+    writeBits(clearCode, codeSize);
+
+    let current = String(pixels[0]);
+
+    for (let i = 1; i < pixels.length; i++) {
+      const next = String(pixels[i]);
+      const combined = current + ',' + next;
+
+      if (dict.has(combined)) {
+        current = combined;
+      } else {
+        writeBits(dict.get(current), codeSize);
+
+        if (nextCode < maxCode) {
+          dict.set(combined, nextCode);
+          nextCode++;
+          if (nextCode > (1 << codeSize) && codeSize < 12) {
+            codeSize++;
+          }
+        } else {
+          // Reset dictionary
+          writeBits(clearCode, codeSize);
+          dict.clear();
+          for (let j = 0; j < clearCode; j++) {
+            dict.set(String(j), j);
+          }
+          nextCode = eofCode + 1;
+          codeSize = minCodeSize + 1;
+        }
+
+        current = next;
+      }
+    }
+
+    // Write remaining code
+    writeBits(dict.get(current), codeSize);
+    writeBits(eofCode, codeSize);
+
+    // Flush remaining bits
+    if (bufferLen > 0) {
+      output.push(buffer & 0xFF);
+    }
+
+    return output;
+  }
+
+  bytes(str) {
+    return Array.from(str).map(c => c.charCodeAt(0));
+  }
+
+  u16(val) {
+    return [val & 0xFF, (val >> 8) & 0xFF];
+  }
+}
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.querySelector('.permission-icon').textContent = '😢';
+    document.querySelector('.permission-text').innerHTML = '您的浏览器不支持摄像头功能<br>请使用 Chrome 或 Safari 浏览器打开';
+    document.querySelector('.permission-btn').style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
