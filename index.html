@@ -580,6 +580,12 @@
   .permission-btn:hover { transform: scale(1.05); }
 
   #captureCanvas { display: none; }
+  #recCanvas {
+    position: fixed;
+    left: -9999px;
+    top: -9999px;
+    pointer-events: none;
+  }
 
   .toast {
     position: fixed;
@@ -717,6 +723,7 @@
 </div>
 
 <canvas id="captureCanvas"></canvas>
+<canvas id="recCanvas"></canvas>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -740,6 +747,9 @@ let isRecording = false;
 let recTimerInterval = null;
 let recStartTime = 0;
 let recordedBlobUrl = null;
+let recAnimFrameId = null; // 录制Canvas绘制循环ID
+const recCanvas = document.getElementById('recCanvas');
+const recCtx = recCanvas.getContext('2d');
 
 const video = document.getElementById('video');
 const captureCanvas = document.getElementById('captureCanvas');
@@ -1328,7 +1338,79 @@ function toggleRecording() {
 function startRecording() {
   if (!currentStream) { showToast('请先开启摄像头 📷'); return; }
 
+  // 确保video有有效尺寸
+  if (!video.videoWidth || !video.videoHeight) {
+    showToast('摄像头尚未就绪，请稍后重试 📷');
+    return;
+  }
+
   recordedChunks = [];
+
+  // 设置录制Canvas尺寸（与video一致）
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  recCanvas.width = vw;
+  recCanvas.height = vh;
+
+  // ★ 先同步绘制首帧到Canvas，确保captureStream能捕获到内容
+  try {
+    recCtx.save();
+    if (facingMode === 'user') {
+      recCtx.translate(vw, 0);
+      recCtx.scale(-1, 1);
+    }
+    recCtx.drawImage(video, 0, 0, vw, vh);
+    recCtx.restore();
+    if (stickerImage) {
+      const stickerW = vw * stickerScale;
+      const stickerH = stickerW * (stickerImage.height / stickerImage.width);
+      recCtx.drawImage(stickerImage, stickerPos.x * vw - stickerW / 2, stickerPos.y * vh - stickerH / 2, stickerW, stickerH);
+    }
+  } catch(e) {
+    console.warn('首帧绘制失败:', e);
+  }
+
+  // 启动Canvas绘制循环
+  function drawRecFrame() {
+    if (!isRecording) return;
+    try {
+      recCtx.save();
+      if (facingMode === 'user') {
+        recCtx.translate(vw, 0);
+        recCtx.scale(-1, 1);
+      }
+      recCtx.drawImage(video, 0, 0, vw, vh);
+      recCtx.restore();
+      if (stickerImage) {
+        const stickerW = vw * stickerScale;
+        const stickerH = stickerW * (stickerImage.height / stickerImage.width);
+        recCtx.drawImage(stickerImage, stickerPos.x * vw - stickerW / 2, stickerPos.y * vh - stickerH / 2, stickerW, stickerH);
+      }
+    } catch(e) {}
+    recAnimFrameId = requestAnimationFrame(drawRecFrame);
+  }
+
+  // 获取录制stream
+  let recordStream = null;
+  let useCanvasMode = false;
+
+  // 方案1：尝试Canvas captureStream
+  try {
+    let cs = recCanvas.captureStream ? recCanvas.captureStream(30) : null;
+    if (!cs) cs = recCanvas.mozCaptureStream ? recCanvas.mozCaptureStream(30) : null;
+    if (cs && cs.getTracks().length > 0) {
+      recordStream = cs;
+      useCanvasMode = true;
+    }
+  } catch(e) {
+    console.warn('captureStream不可用，将使用摄像头流录制:', e);
+  }
+
+  // 方案2：降级到直接录制摄像头流（无贴纸但视频正常）
+  if (!recordStream) {
+    recordStream = currentStream;
+    useCanvasMode = false;
+  }
 
   // 选择支持的MIME类型
   const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
@@ -1340,15 +1422,19 @@ function startRecording() {
         : 'video/webm';
 
   try {
-    mediaRecorder = new MediaRecorder(currentStream, { mimeType });
+    mediaRecorder = new MediaRecorder(recordStream, { mimeType });
   } catch (e) {
-    // 回退到不指定mimeType
     try {
-      mediaRecorder = new MediaRecorder(currentStream);
+      mediaRecorder = new MediaRecorder(recordStream);
     } catch (e2) {
       showToast('您的浏览器不支持录像功能 😢');
       return;
     }
+  }
+
+  // 如果用Canvas模式，启动绘制循环
+  if (useCanvasMode) {
+    drawRecFrame();
   }
 
   mediaRecorder.ondataavailable = (e) => {
@@ -1357,24 +1443,28 @@ function startRecording() {
 
   mediaRecorder.onstop = () => {
     clearInterval(recTimerInterval);
+    if (recAnimFrameId) { cancelAnimationFrame(recAnimFrameId); recAnimFrameId = null; }
     isRecording = false;
+
+    if (recordedChunks.length === 0) {
+      showToast('录制失败，未捕获到数据 😢');
+      return;
+    }
 
     const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
     if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
     recordedBlobUrl = URL.createObjectURL(blob);
 
-    // 显示视频结果
     const videoResult = document.getElementById('videoResult');
     videoResult.src = recordedBlobUrl;
-    // 前置摄像头录制的视频默认镜像
-    if (facingMode === 'user') {
-      videoResult.classList.add('mirrored');
-    } else {
+    // Canvas模式已处理镜像；摄像头流模式需要CSS镜像
+    if (useCanvasMode || facingMode !== 'user') {
       videoResult.classList.remove('mirrored');
+    } else {
+      videoResult.classList.add('mirrored');
     }
     document.getElementById('videoResultArea').classList.add('active');
 
-    // 隐藏录制指示器
     document.getElementById('recIndicator').classList.remove('active');
     document.getElementById('recordBtn').classList.remove('recording');
     document.getElementById('recordBtn').textContent = '🎬';
@@ -1382,25 +1472,37 @@ function startRecording() {
     showToast('录制完成 🎬');
   };
 
-  mediaRecorder.start(100); // 每100ms收集一次数据
+  mediaRecorder.onerror = (e) => {
+    console.error('MediaRecorder错误:', e);
+    if (recAnimFrameId) { cancelAnimationFrame(recAnimFrameId); recAnimFrameId = null; }
+    isRecording = false;
+    document.getElementById('recIndicator').classList.remove('active');
+    document.getElementById('recordBtn').classList.remove('recording');
+    document.getElementById('recordBtn').textContent = '🎬';
+    showToast('录制出错，请重试 😢');
+  };
+
+  mediaRecorder.start(100);
   isRecording = true;
 
-  // UI更新
   document.getElementById('recordBtn').classList.add('recording');
   document.getElementById('recordBtn').textContent = '⏹';
   document.getElementById('recIndicator').classList.add('active');
 
-  // 计时器
   recStartTime = Date.now();
   recTimerInterval = setInterval(updateRecTime, 200);
   updateRecTime();
 
-  showToast('开始录制 🎬');
+  showToast(useCanvasMode ? '开始录制（含贴纸）🎬' : '开始录制 🎬');
 }
 
 function stopRecording() {
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
     mediaRecorder.stop();
+  }
+  if (recAnimFrameId) {
+    cancelAnimationFrame(recAnimFrameId);
+    recAnimFrameId = null;
   }
 }
 
@@ -1450,9 +1552,6 @@ async function shareVideo() {
 async function exportGif() {
   if (!recordedBlobUrl) return;
 
-  const videoResult = document.getElementById('videoResult');
-  const wasMirrored = videoResult.classList.contains('mirrored');
-
   // 显示进度弹窗
   const overlay = document.getElementById('gifProgressOverlay');
   const progressFill = document.getElementById('gifProgressFill');
@@ -1464,17 +1563,20 @@ async function exportGif() {
     const offVideo = document.createElement('video');
     offVideo.muted = true;
     offVideo.playsInline = true;
+    offVideo.preload = 'auto';
     offVideo.src = recordedBlobUrl;
 
+    // 等待视频数据加载完成
     await new Promise((resolve, reject) => {
-      offVideo.onloadedmetadata = resolve;
+      offVideo.oncanplaythrough = resolve;
       offVideo.onerror = reject;
+      offVideo.load();
     });
 
     const duration = Math.min(offVideo.duration, 5); // 最多5秒
-    const fps = 10;
-    const totalFrames = Math.floor(duration * fps);
-    const width = Math.min(offVideo.videoWidth, 480);
+    const fps = 8; // 降低fps以减小GIF体积
+    const totalFrames = Math.max(1, Math.floor(duration * fps));
+    const width = Math.min(offVideo.videoWidth, 400);
     const height = Math.round(width * (offVideo.videoHeight / offVideo.videoWidth));
 
     // 创建离屏canvas
@@ -1483,33 +1585,44 @@ async function exportGif() {
     offCanvas.height = height;
     const offCtx = offCanvas.getContext('2d');
 
-    // 截取所有帧
+    // 截取所有帧（Canvas录制的视频已包含镜像和贴纸，直接截取即可）
     const frames = [];
-    const frameDelay = 1000 / fps;
+    const frameDelay = Math.round(1000 / fps);
 
-    offVideo.currentTime = 0;
-    await new Promise(r => { offVideo.onseeked = r; });
+    // 健壮的seek等待函数
+    function seekTo(time) {
+      return new Promise((resolve) => {
+        offVideo.currentTime = Math.min(time, offVideo.duration - 0.01);
+        const handler = () => {
+          offVideo.removeEventListener('seeked', handler);
+          // 额外等待一小段时间确保帧已渲染
+          setTimeout(resolve, 50);
+        };
+        offVideo.addEventListener('seeked', handler);
+      });
+    }
+
+    await seekTo(0);
 
     for (let i = 0; i < totalFrames; i++) {
-      offVideo.currentTime = (i / fps);
-      await new Promise(r => { offVideo.onseeked = r; });
+      await seekTo(i / fps);
 
-      offCtx.save();
-      if (wasMirrored) {
-        offCtx.translate(width, 0);
-        offCtx.scale(-1, 1);
+      try {
+        offCtx.drawImage(offVideo, 0, 0, width, height);
+        frames.push(offCtx.getImageData(0, 0, width, height));
+      } catch(e) {
+        // 如果截帧失败，复制上一帧
+        if (frames.length > 0) {
+          frames.push(frames[frames.length - 1]);
+        }
       }
-      offCtx.drawImage(offVideo, 0, 0, width, height);
-      offCtx.restore();
-
-      frames.push(offCtx.toDataURL('image/png'));
       progressFill.style.width = Math.round(((i + 1) / totalFrames) * 60) + '%';
     }
 
     progressFill.style.width = '70%';
 
-    // 使用gif.js编码GIF
-    const gifBlob = await encodeGIF(frames, width, height, frameDelay, (progress) => {
+    // 直接用ImageData编码GIF（避免toDataURL转换开销）
+    const gifBlob = await encodeGIFDirect(frames, width, height, frameDelay, (progress) => {
       progressFill.style.width = (70 + Math.round(progress * 30)) + '%';
     });
 
@@ -1569,6 +1682,37 @@ function encodeGIF(frames, width, height, delay, onProgress) {
           setTimeout(processNextFrame, 0);
         };
         img.src = frames[frameIndex];
+      }
+
+      processNextFrame();
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+// 直接用ImageData数组编码GIF（无需toDataURL中转，更高效）
+function encodeGIFDirect(imageDataArray, width, height, delay, onProgress) {
+  return new Promise((resolve, reject) => {
+    try {
+      const gif = new SimpleGIFEncoder(width, height, delay);
+      const totalFrames = imageDataArray.length;
+
+      let frameIndex = 0;
+      function processNextFrame() {
+        if (frameIndex >= totalFrames) {
+          const blob = gif.finish();
+          if (onProgress) onProgress(1);
+          resolve(blob);
+          return;
+        }
+
+        gif.addFrame(imageDataArray[frameIndex]);
+        frameIndex++;
+        if (onProgress) onProgress(frameIndex / totalFrames);
+
+        // 异步处理避免阻塞UI
+        setTimeout(processNextFrame, 0);
       }
 
       processNextFrame();
